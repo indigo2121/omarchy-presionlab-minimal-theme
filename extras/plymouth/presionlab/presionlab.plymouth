@@ -1,0 +1,11 @@
+[Plymouth Theme]
+Name=PRESIONLAB
+Description=PRESIONLAB Minimal: descifrado de disco y arranque.
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/presionlab
+ScriptFile=/usr/share/plymouth/themes/presionlab/presionlab.script
+ConsoleLogBackgroundColor=0x111111
+MonospaceFont=Cantarell 11
+Font=Cantarell 11

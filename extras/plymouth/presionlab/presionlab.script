@@ -1,0 +1,218 @@
+# PRESIONLAB Minimal: Plymouth (descifrado LUKS y arranque)
+# Basado en el script de Omarchy, con la composición del diseño minimalista.
+
+Window.SetBackgroundTopColor(0.067, 0.067, 0.067);
+Window.SetBackgroundBottomColor(0.067, 0.067, 0.067);
+
+W = Window.GetWidth();
+H = Window.GetHeight();
+
+logo.image = Image("logo.png");
+logo.sprite = Sprite(logo.image);
+logo.sprite.SetX(W / 2 - logo.image.GetWidth() / 2);
+logo.sprite.SetY(H * 0.33);
+logo.sprite.SetOpacity(1);
+
+footer.image = Image("footer.png");
+footer.sprite = Sprite(footer.image);
+footer.sprite.SetPosition(W / 2 - footer.image.GetWidth() / 2, H - 64 - footer.image.GetHeight(), 1);
+footer.sprite.SetOpacity(0);
+
+global.fake_progress_limit = 0.7;
+global.fake_progress_duration = 15.0;
+
+global.animation_frame = 0;
+global.fake_progress = 0.0;
+global.real_progress = 0.0;
+global.fake_progress_active = 0;
+global.fake_progress_start_time = 0.0;
+global.password_shown = 0;
+global.max_progress = 0.0;
+
+fun refresh_callback() {
+  global.animation_frame++;
+
+  if (global.fake_progress_active == 1) {
+    elapsed_time = global.animation_frame / 50.0;
+    time_ratio = elapsed_time / global.fake_progress_duration;
+    if (time_ratio > 1.0) time_ratio = 1.0;
+    eased_ratio = 1 - ((1 - time_ratio) * (1 - time_ratio));
+    global.fake_progress = eased_ratio * global.fake_progress_limit;
+    update_progress_bar(global.fake_progress);
+  }
+}
+
+Plymouth.SetRefreshFunction(refresh_callback);
+
+#----------------------------------------- Helpers --------------------------------
+
+fun update_progress_bar(progress) {
+  if (progress > global.max_progress) {
+    global.max_progress = progress;
+
+    width = Math.Int(progress_bar.original_image.GetWidth() * progress);
+    if (width < 1) width = 1;
+
+    progress_bar.image = progress_bar.original_image.Scale(width, progress_bar.original_image.GetHeight());
+    progress_bar.sprite.SetImage(progress_bar.image);
+  }
+}
+
+fun show_progress_bar() {
+  progress_box.sprite.SetOpacity(1);
+  progress_bar.sprite.SetOpacity(1);
+}
+
+fun hide_progress_bar() {
+  progress_box.sprite.SetOpacity(0);
+  progress_bar.sprite.SetOpacity(0);
+}
+
+fun show_password_dialog() {
+  prompt.sprite.SetOpacity(1);
+  entry.sprite.SetOpacity(1);
+  footer.sprite.SetOpacity(1);
+}
+
+fun hide_password_dialog() {
+  prompt.sprite.SetOpacity(0);
+  entry.sprite.SetOpacity(0);
+  cursor.sprite.SetOpacity(0);
+  footer.sprite.SetOpacity(0);
+
+  for (index = 0; bullet.sprites[index]; index++) {
+    bullet.sprites[index].SetOpacity(0);
+  }
+}
+
+fun start_fake_progress() {
+  global.fake_progress_active = 1;
+  global.animation_frame = 0;
+  global.max_progress = 0.0;
+  global.fake_progress = 0.0;
+  global.fake_progress_start_time = 0.0;
+}
+
+fun stop_fake_progress() {
+  global.fake_progress_active = 0;
+}
+
+#----------------------------------------- Dialogue --------------------------------
+
+prompt.image = Image("prompt.png");
+prompt.sprite = Sprite(prompt.image);
+prompt.y = logo.sprite.GetY() + logo.image.GetHeight() + 44;
+prompt.sprite.SetPosition(W / 2 - prompt.image.GetWidth() / 2, prompt.y, 10001);
+prompt.sprite.SetOpacity(0);
+
+entry.image = Image("entry.png");
+entry.sprite = Sprite(entry.image);
+entry.x = W / 2 - entry.image.GetWidth() / 2;
+entry.y = prompt.y + prompt.image.GetHeight() + 14;
+entry.sprite.SetPosition(entry.x, entry.y, 10001);
+entry.sprite.SetOpacity(0);
+
+bullet.image = Image("bullet.png");
+bullet.size = 7;
+bullet.gap = 10;
+bullet.sprites = [];
+
+cursor.image = Image("cursor.png");
+cursor.sprite = Sprite(cursor.image);
+cursor.sprite.SetOpacity(0);
+
+fun display_normal_callback() {
+  hide_password_dialog();
+
+  mode = Plymouth.GetMode();
+
+  if ((mode == "boot" || mode == "resume") && global.password_shown == 1) {
+    show_progress_bar();
+    start_fake_progress();
+  }
+}
+
+fun display_password_callback(prompt_text, bullets) {
+  global.password_shown = 1;
+
+  stop_fake_progress();
+  show_progress_bar();
+  show_password_dialog();
+
+  for (index = 0; bullet.sprites[index]; index++) {
+    bullet.sprites[index].SetOpacity(0);
+  }
+
+  max_bullets = 18;
+  bullets_to_show = bullets;
+  if (bullets_to_show > max_bullets) bullets_to_show = max_bullets;
+
+  # Puntos centrados en el campo, seguidos del cursor rojo
+  step = bullet.size + bullet.gap;
+  row_width = bullets_to_show * step + 2;
+  start_x = W / 2 - row_width / 2;
+  center_y = entry.y + entry.image.GetHeight() / 2;
+
+  for (index = 0; index < bullets_to_show; index++) {
+    if (!bullet.sprites[index]) {
+      bullet.sprites[index] = Sprite(bullet.image.Scale(bullet.size, bullet.size));
+    }
+    bullet.sprites[index].SetPosition(start_x + index * step, center_y - bullet.size / 2, 10002);
+    bullet.sprites[index].SetOpacity(1);
+  }
+
+  cursor.sprite.SetPosition(start_x + bullets_to_show * step, center_y - cursor.image.GetHeight() / 2, 10002);
+  cursor.sprite.SetOpacity(1);
+}
+
+Plymouth.SetDisplayNormalFunction(display_normal_callback);
+Plymouth.SetDisplayPasswordFunction(display_password_callback);
+
+#----------------------------------------- Progress Bar --------------------------------
+
+progress_box.image = Image("progress_box.png");
+progress_box.sprite = Sprite(progress_box.image);
+progress_box.x = W / 2 - progress_box.image.GetWidth() / 2;
+progress_box.y = H * 0.69;
+progress_box.sprite.SetPosition(progress_box.x, progress_box.y, 0);
+progress_box.sprite.SetOpacity(0);
+
+progress_bar.original_image = Image("progress_bar.png");
+progress_bar.sprite = Sprite();
+progress_bar.image = progress_bar.original_image.Scale(1, progress_bar.original_image.GetHeight());
+progress_bar.sprite.SetImage(progress_bar.image);
+progress_bar.sprite.SetPosition(progress_box.x, progress_box.y, 1);
+progress_bar.sprite.SetOpacity(0);
+
+fun progress_callback(duration, progress) {
+  if (global.fake_progress_start_time == 0.0) {
+    global.fake_progress_start_time = duration;
+  }
+
+  global.real_progress = progress;
+
+  if (duration > global.fake_progress_start_time && progress > global.fake_progress) {
+    stop_fake_progress();
+    update_progress_bar(progress);
+  }
+}
+
+Plymouth.SetBootProgressFunction(progress_callback);
+
+#----------------------------------------- Message --------------------------------
+
+message_sprite = Sprite();
+message_sprite.SetPosition(10, 10, 10000);
+
+fun display_message_callback(text) {
+  message = Image.Text(text, 0.78, 0.78, 0.78);
+  message_sprite.SetImage(message);
+  message_sprite.SetOpacity(1);
+}
+
+fun hide_message_callback(text) {
+  message_sprite.SetOpacity(0);
+}
+
+Plymouth.SetDisplayMessageFunction(display_message_callback);
+Plymouth.SetHideMessageFunction(hide_message_callback);
