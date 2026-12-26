@@ -2,7 +2,14 @@
 
 Tema minimalista para [Omarchy](https://omarchy.org): grafito oscuro, tipografía Red Hat y un único acento rojo inspirado en RHEL.
 
-![Escritorio](preview.png)
+![Escritorio](capturas/escritorio.png)
+
+| Fondo | Terminal |
+| --- | --- |
+| ![Fondo](preview.png) | ![Terminal](capturas/terminal.png) |
+
+*In English: a minimal dark graphite Omarchy theme with Red Hat type and a single red accent. For colors and wallpapers
+only, use the `omarchy theme install` line below.*
 
 ## Qué incluye
 
@@ -71,3 +78,10 @@ extras/icons/                            genera los iconos Papirus en rojo
 extras/gtk/                              CSS de GTK 4 (barra lateral)
 extras/fonts/                            Red Hat Display / Mono
 ```
+
+## Licencias
+
+- `extras/shell/` parte de archivos de [Omarchy](https://github.com/omacom/omarchy), licencia MIT: [`licencias/OMARCHY-MIT.txt`](licencias/OMARCHY-MIT.txt).
+- Red Hat Display y Red Hat Mono, licencia SIL OFL: [`licencias/RED-HAT-OFL.txt`](licencias/RED-HAT-OFL.txt).
+- El nombre y el logo PRESIONLAB son de PRESIONLAB. © 2026 PRESIONLAB.
+- Este proyecto no está afiliado a Omarchy ni a Red Hat.
